@@ -7,7 +7,7 @@
  *
  * 覆盖：上电不自启 / 解锁条件 / 前进 / 平移 / 原地转 / 死区与斜坡 /
  *       行驶开关 / 断链急停 / 反馈超时（缺轮全停）/ 链路卡死 /
- *       遥控帧解析 / 手动调试 / 过温保护 / 转速限幅。
+ *       遥控帧解析 / 手动调试 / 过温保护 / 转速限幅 / 松杆停车（缓收不过冲）。
  *
  * 退出码 0 = 全部通过。
  */
@@ -642,6 +642,45 @@ static void test_limit(void)
     CHECK_NEAR(max_abs_target(), VEH_RPM_MAX, 1);
 }
 
+static void test_stop_ramp(void)
+{
+    int prev;
+    int seen_mid = 0;
+    int went_neg = 0;
+    int i;
+
+    printf("[15] 松杆停车：缓收、不过冲\n");
+
+    /* 先跑到满速 */
+    rc_set(0, 0, 0, 1000, 1, 0);
+    step(2000);
+    CHECK(g_wheel_run == 1U);
+    CHECK_NEAR(g_wheel_target_rpm[0], VEH_RPM_MAX, 1);
+
+    /* 松杆：目标只能单调往下收，不能反号，也不能一刀切到 0 */
+    rc_set(0, 0, 0, 0, 1, 0);
+    prev = g_wheel_target_rpm[0];
+
+    for (i = 0; i < 200; i++)
+    {
+        int cur;
+
+        step(10);
+        cur = g_wheel_target_rpm[0];
+
+        CHECK(cur <= prev);
+        if (cur < 0) { went_neg = 1; }
+        if ((cur > 0) && (cur < (VEH_RPM_MAX - 100))) { seen_mid = 1; }
+
+        prev = cur;
+    }
+
+    CHECK(went_neg == 0);
+    CHECK(seen_mid == 1);               /* 中间有减速过程，不是瞬切 */
+    CHECK(g_wheel_target_rpm[0] == 0);
+    CHECK(g_wheel_run == 0U);
+}
+
 /* ==========================================================================
  * main
  * ========================================================================== */
@@ -666,6 +705,7 @@ int main(void)
     test_manual_mode();
     test_overtemp();
     test_limit();
+    test_stop_ramp();
 
     printf("\n%s：%d 个失败\n", (g_fail == 0) ? "全部通过" : "有失败", g_fail);
 

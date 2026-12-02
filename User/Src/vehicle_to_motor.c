@@ -65,7 +65,7 @@ static void mecanum_ik(float vx, float vy, float w, float u[WHEEL_COUNT])
     u[3] = vx + vy - k * w;     /* 左后 RL (ID4) */
 }
 
-/** 停车：四轮 run=0、目标 0（内部斜坡也清零，重新动起来不会跳回旧值） */
+/** 安全停车：四轮 run=0、目标 0、斜坡清零（重新动起来不会跳回旧值） */
 static void stop_all(void)
 {
     uint8_t i;
@@ -91,12 +91,14 @@ void VehicleToMotor_Init(void)
 void VehicleToMotor_Task1ms(const Vehicle_Cmd_t *cmd)
 {
     float   u[WHEEL_COUNT];
+    float   desired[WHEEL_COUNT];
     float   u_max = 0.0f;
-    float   demand;
-    float   rpm_mag;
-    float   rpm_step = VEH_RPM_SLEW * 0.001f;
+    float   step_up   = VEH_RPM_ACCEL * 0.001f;
+    float   step_down = VEH_RPM_DECEL * 0.001f;
     uint8_t i;
+    uint8_t moving = 0U;
 
+    /* 未解锁 / 急停：立即断（安全线，不走斜坡） */
     if (cmd->enable == 0U)
     {
         stop_all();
@@ -112,28 +114,43 @@ void VehicleToMotor_Task1ms(const Vehicle_Cmd_t *cmd)
         if (a > u_max) { u_max = a; }
     }
 
-    /* 三个输入都在死区内：没有运动需求，滑行停车（不主动刹车，避免顿挫） */
     if (u_max < 1.0e-4f)
     {
-        stop_all();
-        return;
+        /* 松杆：目标置 0，交给下面的减速斜坡慢慢收（不瞬间切、不反向） */
+        for (i = 0U; i < WHEEL_COUNT; i++) { desired[i] = 0.0f; }
     }
+    else
+    {
+        /* 刚出死区 -> MIN，满杆 -> MAX；合成方向超过 1 时按 1 计，比例不变 */
+        float demand  = (u_max > 1.0f) ? 1.0f : u_max;
+        float rpm_mag = (float)VEH_RPM_MIN +
+                        ((float)VEH_RPM_MAX - (float)VEH_RPM_MIN) * demand;
 
-    /* 刚出死区 -> MIN，满杆 -> MAX；合成方向超过 1 时按 1 计，比例不变 */
-    demand  = (u_max > 1.0f) ? 1.0f : u_max;
-    rpm_mag = (float)VEH_RPM_MIN +
-              ((float)VEH_RPM_MAX - (float)VEH_RPM_MIN) * demand;
+        for (i = 0U; i < WHEEL_COUNT; i++)
+        {
+            desired[i] = (u[i] / u_max) * rpm_mag * s_wheel_sign[i];
+        }
+    }
 
     for (i = 0U; i < WHEEL_COUNT; i++)
     {
-        float desired = (u[i] / u_max) * rpm_mag * s_wheel_sign[i];
+        /* 加速用 ACCEL；减速或换向（过零）用 DECEL —— 停车缓收，不猛刹 */
+        float step = (absf(desired[i]) > absf(s_rpm[i])) ? step_up : step_down;
 
-        s_rpm[i] = slew(s_rpm[i], desired, rpm_step);
+        if ((desired[i] * s_rpm[i]) < 0.0f) { step = step_down; }
+
+        s_rpm[i] = slew(s_rpm[i], desired[i], step);
+
+        /* 收到 0 附近直接归零，避免在 0 附近来回抖 */
+        if (absf(s_rpm[i]) < 0.5f) { s_rpm[i] = 0.0f; }
 
         g_wheel_target_rpm[i] = (int16_t)clampf(s_rpm[i],
                                                 -(float)VEH_RPM_MAX,
                                                 (float)VEH_RPM_MAX);
+
+        if (s_rpm[i] != 0.0f) { moving = 1U; }
     }
 
-    g_wheel_run = 1U;
+    /* 收干净了才放开电机；还在收就保持 run=1，让速度环按斜坡减速 */
+    g_wheel_run = moving;
 }

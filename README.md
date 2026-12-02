@@ -7,7 +7,7 @@
 - 控制：右摇杆 XY 平移，左摇杆左右原地转；滑块 1 作行驶开关
 - 转速：摇杆刚出死区 200 rpm、满杆 700 rpm（转子 rpm），不求精准定速
 - 安全：上电不自启、断链全停、缺轮全停、过温切断、输出限幅
-- 不带板子也能跑回归（`tools/host_test`，14 组场景）
+- 不带板子也能跑回归（`tools/host_test`，15 组场景）
 
 ---
 
@@ -84,10 +84,13 @@ FL = vx - vy - k·w        RL = vx + vy - k·w
 1. 逆解得到 4 个归一化轮速 `u[4]`，取峰值 `u_max`；
 2. `d = min(u_max, 1)`，轮速幅值 `= 200 + 500·d`（即 200～700 转子 rpm）；
 3. `target_i = u_i / u_max × 幅值 × 安装符号`；
-4. 每轮再过 2500 rpm/s 的斜坡（0→700 约 0.28s）。
+4. 每轮再过斜坡：加速 2500 rpm/s，减速/换向 1500 rpm/s；松杆时按减速斜坡收到 0，收干净才放开电机（`run=0`）。
 
 这样：摇杆刚出死区就是 200 rpm（不会 10 rpm 爬不动），满杆 700 rpm；
 平移/转向叠加时按峰值归一化，**方向比例不变**，最快的轮子吃满幅值。
+
+**停车**：松杆时目标按 1500 rpm/s 收到 0，收干净才 `run=0` —— 不会从 200 rpm
+一刀切，也不会刹出反向过冲；真急停（断链/急停/关开关）还是立即断。
 
 ---
 
@@ -101,7 +104,7 @@ FL = vx - vy - k·w        RL = vx + vy - k·w
 5. **过温 = 切断**：任一电机 ≥85℃ → 该轮输出 0、全车禁止使能；≤75℃ 才恢复。
 6. **限幅**：目标 ≤700 rpm（`VEH_RPM_MAX`），电机层还有 9300 rpm 硬限幅；
    输出限幅 13000/16384（≈15.9A）。
-7. **斜坡**：摇杆 3～4/s、轮速 2500 rpm/s，不会一下打满。
+7. **斜坡**：摇杆 3～4/s、轮速加速 2500 rpm/s、减速 1500 rpm/s；停车是缓收不是急刹。
 8. **急停**：面板急停 / 关使能 / 拨回开关，三层都能停；`Error_Handler` 里还会
    调 `Motors_StopAll()` 立刻发一帧 0。
 9. ⚠️ C620 在 MCU 停发后**保持最后一帧电流**——调试时手边留电源开关。
@@ -133,7 +136,7 @@ PC 模型实测（一阶模型：机械时间常数 200 ms、增益 2 rpm/计数
 
 - 空载台架空转抖动 / 有高频啸叫 → Kp 回 5.0、Ki 18；
 - 负载下明显掉速、慢慢才爬回来 → Kp 7～8、Ki 30；
-- 起步一顿一顿 → 先把 `VEH_RPM_SLEW` 降到 1500，再动 PID。
+- 起步一顿一顿 → 先把 `VEH_RPM_ACCEL` 降到 1500，再动 PID。
 
 > 位置：`User/Inc/motors.h` 的参数区。
 
@@ -152,7 +155,7 @@ PC 模型实测（一阶模型：机械时间常数 200 ms、增益 2 rpm/计数
 | 转向 | `VEH_YAW_GAIN` | 1.0 |
 | 轮向 | `VEH_WHEEL_SIGN_ID1..ID4` | 全 +1 |
 | 转速 | `VEH_RPM_MIN` / `VEH_RPM_MAX` | 200 / 700 |
-| 轮速斜坡 | `VEH_RPM_SLEW` | 2500 rpm/s |
+| 轮速斜坡 | `VEH_RPM_ACCEL` / `VEH_RPM_DECEL` | 2500 / 1500 rpm/s |
 
 ---
 
@@ -167,7 +170,7 @@ PC 模型实测（一阶模型：机械时间常数 200 ms、增益 2 rpm/计数
 | 左摇杆右推 → 车左转 | `VEH_W_SIGN = -1` |
 | 只有某一个轮子方向反 | `VEH_WHEEL_SIGN_IDx = -1` |
 | 原地转偏慢 / 偏冲 | `VEH_YAW_GAIN` 1.0 ↔ 1.2 / 0.8 |
-| 200 rpm 起步太猛 | 先降 `VEH_RPM_SLEW`，再考虑降 `VEH_RPM_MIN` |
+| 200 rpm 起步太猛 | 先降 `VEH_RPM_ACCEL`，再考虑降 `VEH_RPM_MIN` |
 
 > 轮子装法就按标准装（从上看辊子轴成 X、从下看接触面成 O，一回事）。
 > 台架自查：推前进四轮同向；右移时两对对角线反向；原地左转时右侧两轮正转、左侧两轮反转。
@@ -214,15 +217,15 @@ cmake --preset Release && cmake --build build/Release
 openocd -f interface/stlink.cfg -f target/stm32h7x.cfg ^
         -c "program build/Debug/YAYA_CAR.elf verify reset exit"
 
-:: 不接板子的 PC 回归（14 组场景，退出码 0 = 全过）
+:: 不接板子的 PC 回归（15 组场景，退出码 0 = 全过）
 cd tools\host_test && build_and_run.bat
 ```
 
 工具链：`C:\toolchain\arm-gnu`、`C:\toolchain\cmake`、`C:\toolchain\ninja`、
 `C:\toolchain\openocd`；PC 端 gcc 在 `F:\MinGW\bin`。
 
-当前大小（本版）：Debug 31232 B / 2.98%、DTCMRAM 4368 B；
-Release 17648 B / 1.68%、DTCMRAM 4424 B。
+当前大小（本版）：Debug 31560 B / 3.01%、DTCMRAM 4368 B；
+Release 17824 B / 1.70%、DTCMRAM 4424 B。
 
 ---
 

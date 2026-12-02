@@ -75,8 +75,10 @@
 #define VEH_RPM_MIN             200
 #define VEH_RPM_MAX             700
 
-/* 轮速目标斜坡（rpm/秒）：0 -> 700 约 0.28s。
- * 防止"刚出死区直接给 200 rpm"时车体一顿。 */
-#define VEH_RPM_SLEW            2500.0f
+/* 轮速目标斜坡（rpm/秒）：加速快、减速慢。
+ * 松杆时目标按 DECEL 收到 0，收到 0 才放开（run=0）：
+ * 不会从 200 rpm 一刀切，也不会刹出反向过冲。 */
+#define VEH_RPM_ACCEL           2500.0f
+#define VEH_RPM_DECEL           1500.0f
 
 #endif /* __VEHICLE_CONFIG_H */
