@@ -358,18 +358,18 @@ static void test_forward(void)
 {
     printf("[3] 右摇杆上下 -> 前进/后退（四轮同向）\n");
 
-    /* 上推 600：|0.574| -> 300 + 500*0.574 ≈ 587 转子 rpm */
+    /* 上推 600：|0.574| -> 200 + 500*0.574 ≈ 487 转子 rpm */
     rc_set(0, 0, 0, 600, 1, 0);
     step(2000);
 
     CHECK(g_vehicle_enable == 1U);
     CHECK_NEAR(g_vehicle_vx, 0.574f, 0.01f);
     CHECK(g_wheel_run == 1U);
-    CHECK_NEAR(g_wheel_target_rpm[0], 587, 2);
-    CHECK_NEAR(g_wheel_target_rpm[1], 587, 2);
-    CHECK_NEAR(g_wheel_target_rpm[2], 587, 2);
-    CHECK_NEAR(g_wheel_target_rpm[3], 587, 2);
-    CHECK_NEAR(g_wheel_rpm[0], 587, 40);
+    CHECK_NEAR(g_wheel_target_rpm[0], 487, 2);
+    CHECK_NEAR(g_wheel_target_rpm[1], 487, 2);
+    CHECK_NEAR(g_wheel_target_rpm[2], 487, 2);
+    CHECK_NEAR(g_wheel_target_rpm[3], 487, 2);
+    CHECK_NEAR(g_wheel_rpm[0], 487, 40);
     CHECK(g_wheel_cmd[0] > 0);
 
     /* 下推 600：四轮同向反转 */
@@ -377,9 +377,9 @@ static void test_forward(void)
     step(3000);
 
     CHECK_NEAR(g_vehicle_vx, -0.574f, 0.01f);
-    CHECK_NEAR(g_wheel_target_rpm[0], -587, 2);
-    CHECK_NEAR(g_wheel_target_rpm[2], -587, 2);
-    CHECK_NEAR(g_wheel_rpm[0], -587, 60);
+    CHECK_NEAR(g_wheel_target_rpm[0], -487, 2);
+    CHECK_NEAR(g_wheel_target_rpm[2], -487, 2);
+    CHECK_NEAR(g_wheel_rpm[0], -487, 60);
     CHECK(g_wheel_cmd[0] < 0);
 }
 
@@ -398,10 +398,10 @@ static void test_strafe(void)
     CHECK_NEAR(g_vehicle_vy, -0.574f, 0.01f);
     CHECK(g_wheel_run == 1U);
 
-    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 587, 2);   /* ID1 右后 */
-    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 587, 2);   /* ID2 右前 */
-    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 587, 2);   /* ID3 左前 */
-    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 587, 2);   /* ID4 左后 */
+    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 487, 2);   /* ID1 右后 */
+    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 487, 2);   /* ID2 右前 */
+    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 487, 2);   /* ID3 左前 */
+    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 487, 2);   /* ID4 左后 */
 
     CHECK(g_wheel_rpm[0] > 0);
     CHECK(g_wheel_rpm[1] < 0);
@@ -423,10 +423,10 @@ static void test_yaw(void)
     CHECK(g_vehicle_enable == 1U);
     CHECK_NEAR(g_vehicle_w, 0.574f, 0.01f);
 
-    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 587, 2);   /* ID1 右后 */
-    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 587, 2);   /* ID2 右前 */
-    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 587, 2);   /* ID3 左前 */
-    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 587, 2);   /* ID4 左后 */
+    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 487, 2);   /* ID1 右后 */
+    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 487, 2);   /* ID2 右前 */
+    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 487, 2);   /* ID3 左前 */
+    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 487, 2);   /* ID4 左后 */
 }
 
 static void test_deadzone_slew(void)
@@ -446,16 +446,16 @@ static void test_deadzone_slew(void)
     CHECK(g_wheel_target_rpm[0] > 150);
     CHECK(g_wheel_target_rpm[0] < 500);
 
-    /* 再 0.4s 到满：目标落在 300~800 */
+    /* 再 0.4s 到满：目标落在 200~700 */
     step(500);
     CHECK_NEAR(g_vehicle_vx, 1.0f, 0.01f);
     CHECK_NEAR(g_wheel_target_rpm[0], VEH_RPM_MAX, 1);
 
-    /* 半杆 -> 约 550 rpm，仍在 300~800 */
+    /* 半杆 -> 约 450 rpm，仍在 200~700 */
     rc_set(0, 0, 0, 530, 1, 0);
     step(2000);
     CHECK_NEAR(g_vehicle_vx, 0.5f, 0.02f);
-    CHECK_NEAR(g_wheel_target_rpm[0], 550, 3);
+    CHECK_NEAR(g_wheel_target_rpm[0], 450, 3);
 }
 
 static void test_switch_stop(void)
@@ -632,7 +632,7 @@ static void test_overtemp(void)
 
 static void test_limit(void)
 {
-    printf("[14] 转速限幅：满杆 + 满转不超过 800\n");
+    printf("[14] 转速限幅：满杆 + 满转不超过 700\n");
 
     rc_set(-1000, 0, 1000, 1000, 1, 0);
     step(2000);
