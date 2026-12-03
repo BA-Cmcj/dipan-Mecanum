@@ -25,8 +25,8 @@
 
 /* 轮速范围（转子 rpm）：摇杆刚出死区 -> MIN，满杆 -> MAX
  * （各轮按逆解比例分配，最快的轮子取 MAX） */
-#define VEH_RPM_MIN             100
-#define VEH_RPM_MAX             335
+#define VEH_RPM_MIN             200
+#define VEH_RPM_MAX             1500
 
 /* 轮速斜坡（rpm/秒）：加速快、减速慢。
  * 松杆时目标按 DECEL 收到 0，收干净才放开（run=0）：
@@ -93,12 +93,13 @@
 
 /* 转向权重：W 对轮速的贡献倍率。原地转偏慢就加大（1.0 -> 1.2），
  * 转得太冲就减小。不影响直线。 */
-#define VEH_YAW_GAIN            1.0f
+#define VEH_YAW_GAIN            1.8f
 
 /* 每个轮子的安装方向（电机线接反/电调方向反时改对应符号）。
- * 顺序与 ID 一致：ID1 右后(RR)、ID2 右前(FR)、ID3 左前(FL)、ID4 左后(RL)。 */
-#define VEH_WHEEL_SIGN_ID1      (+1)
-#define VEH_WHEEL_SIGN_ID2      (+1)
+ * 顺序与 ID 一致：ID1 右后(RR)、ID2 右前(FR)、ID3 左前(FL)、ID4 左后(RL)。
+ * 2026-12-03 实测：ID1/ID2 转向反，已翻 -1。 */
+#define VEH_WHEEL_SIGN_ID1      (-1)
+#define VEH_WHEEL_SIGN_ID2      (-1)
 #define VEH_WHEEL_SIGN_ID3      (+1)
 #define VEH_WHEEL_SIGN_ID4      (+1)
 

@@ -46,6 +46,14 @@ static int g_fail = 0;
         }                                                                   \
     } while (0)
 
+/* 车体层会给每颗轮子的目标乘安装符号（VEH_WHEEL_SIGN_IDx）。
+ * 测试的期望值也按同一套符号算，换轮子/换线只改 vehicle_config.h，不用改测试。 */
+static const int s_wheel_sign[WHEEL_COUNT] =
+{
+    VEH_WHEEL_SIGN_ID1, VEH_WHEEL_SIGN_ID2,
+    VEH_WHEEL_SIGN_ID3, VEH_WHEEL_SIGN_ID4
+};
+
 /* ==========================================================================
  * FDCAN 桩
  * ========================================================================== */
@@ -365,22 +373,22 @@ static void test_forward(void)
     CHECK(g_vehicle_enable == 1U);
     CHECK_NEAR(g_vehicle_vx, 0.574f, 0.01f);
     CHECK(g_wheel_run == 1U);
-    CHECK_NEAR(g_wheel_target_rpm[0], 235, 2);
-    CHECK_NEAR(g_wheel_target_rpm[1], 235, 2);
-    CHECK_NEAR(g_wheel_target_rpm[2], 235, 2);
-    CHECK_NEAR(g_wheel_target_rpm[3], 235, 2);
-    CHECK_NEAR(g_wheel_rpm[0], 235, 40);
-    CHECK(g_wheel_cmd[0] > 0);
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * 235, 2);
+    CHECK_NEAR(g_wheel_target_rpm[1], s_wheel_sign[1] * 235, 2);
+    CHECK_NEAR(g_wheel_target_rpm[2], s_wheel_sign[2] * 235, 2);
+    CHECK_NEAR(g_wheel_target_rpm[3], s_wheel_sign[3] * 235, 2);
+    CHECK_NEAR(g_wheel_rpm[0], s_wheel_sign[0] * 235, 40);
+    CHECK(g_wheel_cmd[0] * s_wheel_sign[0] > 0);
 
     /* 下推 600：四轮同向反转 */
     rc_set(0, 0, 0, -600, 1, 0);
     step(3000);
 
     CHECK_NEAR(g_vehicle_vx, -0.574f, 0.01f);
-    CHECK_NEAR(g_wheel_target_rpm[0], -235, 2);
-    CHECK_NEAR(g_wheel_target_rpm[2], -235, 2);
-    CHECK_NEAR(g_wheel_rpm[0], -235, 60);
-    CHECK(g_wheel_cmd[0] < 0);
+    CHECK_NEAR(g_wheel_target_rpm[0], -s_wheel_sign[0] * 235, 2);
+    CHECK_NEAR(g_wheel_target_rpm[2], -s_wheel_sign[2] * 235, 2);
+    CHECK_NEAR(g_wheel_rpm[0], -s_wheel_sign[0] * 235, 60);
+    CHECK(g_wheel_cmd[0] * s_wheel_sign[0] < 0);
 }
 
 static void test_strafe(void)
@@ -398,15 +406,15 @@ static void test_strafe(void)
     CHECK_NEAR(g_vehicle_vy, -0.574f, 0.01f);
     CHECK(g_wheel_run == 1U);
 
-    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 235, 2);   /* ID1 右后 */
-    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 235, 2);   /* ID2 右前 */
-    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 235, 2);   /* ID3 左前 */
-    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 235, 2);   /* ID4 左后 */
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * s_rr * 235, 2);   /* ID1 右后 */
+    CHECK_NEAR(g_wheel_target_rpm[1], s_wheel_sign[1] * s_fr * 235, 2);   /* ID2 右前 */
+    CHECK_NEAR(g_wheel_target_rpm[2], s_wheel_sign[2] * s_fl * 235, 2);   /* ID3 左前 */
+    CHECK_NEAR(g_wheel_target_rpm[3], s_wheel_sign[3] * s_rl * 235, 2);   /* ID4 左后 */
 
-    CHECK(g_wheel_rpm[0] > 0);
-    CHECK(g_wheel_rpm[1] < 0);
-    CHECK(g_wheel_rpm[2] > 0);
-    CHECK(g_wheel_rpm[3] < 0);
+    CHECK(g_wheel_rpm[0] * s_wheel_sign[0] * s_rr > 0);
+    CHECK(g_wheel_rpm[1] * s_wheel_sign[1] * s_fr > 0);
+    CHECK(g_wheel_rpm[2] * s_wheel_sign[2] * s_fl > 0);
+    CHECK(g_wheel_rpm[3] * s_wheel_sign[3] * s_rl > 0);
 }
 
 static void test_yaw(void)
@@ -423,10 +431,10 @@ static void test_yaw(void)
     CHECK(g_vehicle_enable == 1U);
     CHECK_NEAR(g_vehicle_w, 0.574f, 0.01f);
 
-    CHECK_NEAR(g_wheel_target_rpm[0], s_rr * 235, 2);   /* ID1 右后 */
-    CHECK_NEAR(g_wheel_target_rpm[1], s_fr * 235, 2);   /* ID2 右前 */
-    CHECK_NEAR(g_wheel_target_rpm[2], s_fl * 235, 2);   /* ID3 左前 */
-    CHECK_NEAR(g_wheel_target_rpm[3], s_rl * 235, 2);   /* ID4 左后 */
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * s_rr * 235, 2);   /* ID1 右后 */
+    CHECK_NEAR(g_wheel_target_rpm[1], s_wheel_sign[1] * s_fr * 235, 2);   /* ID2 右前 */
+    CHECK_NEAR(g_wheel_target_rpm[2], s_wheel_sign[2] * s_fl * 235, 2);   /* ID3 左前 */
+    CHECK_NEAR(g_wheel_target_rpm[3], s_wheel_sign[3] * s_rl * 235, 2);   /* ID4 左后 */
 }
 
 static void test_deadzone_slew(void)
@@ -443,19 +451,19 @@ static void test_deadzone_slew(void)
     rc_set(0, 0, 0, 1000, 1, 0);
     step(100);
     CHECK_NEAR(g_vehicle_vx, 0.30f, 0.02f);
-    CHECK(g_wheel_target_rpm[0] > 150);
-    CHECK(g_wheel_target_rpm[0] < 500);
+    CHECK(g_wheel_target_rpm[0] * s_wheel_sign[0] > 150);
+    CHECK(g_wheel_target_rpm[0] * s_wheel_sign[0] < 500);
 
     /* 再 0.4s 到满：目标落在 100~335 */
     step(500);
     CHECK_NEAR(g_vehicle_vx, 1.0f, 0.01f);
-    CHECK_NEAR(g_wheel_target_rpm[0], VEH_RPM_MAX, 1);
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * VEH_RPM_MAX, 1);
 
     /* 半杆 -> 约 217 rpm，仍在 100~335 */
     rc_set(0, 0, 0, 530, 1, 0);
     step(2000);
     CHECK_NEAR(g_vehicle_vx, 0.5f, 0.02f);
-    CHECK_NEAR(g_wheel_target_rpm[0], 217, 3);
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * 217, 3);
 }
 
 static void test_switch_stop(void)
@@ -655,18 +663,18 @@ static void test_stop_ramp(void)
     rc_set(0, 0, 0, 1000, 1, 0);
     step(2000);
     CHECK(g_wheel_run == 1U);
-    CHECK_NEAR(g_wheel_target_rpm[0], VEH_RPM_MAX, 1);
+    CHECK_NEAR(g_wheel_target_rpm[0], s_wheel_sign[0] * VEH_RPM_MAX, 1);
 
     /* 松杆：目标只能单调往下收，不能反号，也不能一刀切到 0 */
     rc_set(0, 0, 0, 0, 1, 0);
-    prev = g_wheel_target_rpm[0];
+    prev = g_wheel_target_rpm[0] * s_wheel_sign[0];
 
     for (i = 0; i < 200; i++)
     {
         int cur;
 
         step(10);
-        cur = g_wheel_target_rpm[0];
+        cur = g_wheel_target_rpm[0] * s_wheel_sign[0];
 
         CHECK(cur <= prev);
         if (cur < 0) { went_neg = 1; }
