@@ -215,8 +215,12 @@ cd /d F:\RM\YAYA_CAR
 cmake --preset Debug   && cmake --build build/Debug
 cmake --preset Release && cmake --build build/Release
 
-:: 烧录（ST-Link）
-openocd -f interface/stlink.cfg -f target/stm32h7x.cfg ^
+:: 烧录（VSCode 任务 "⚡ Flash Only (Download)"，或用下面这条）
+:: 脚本自动识别探针：ST-Link -> stlink.cfg；CMSIS-DAP（Horco/无限、DAPLink）-> cmsis-dap.cfg
+powershell -ExecutionPolicy Bypass -File .vscode\flash.ps1
+
+:: 手动指定探针
+openocd -f interface/cmsis-dap.cfg -f target/stm32h7x.cfg ^
         -c "program build/Debug/YAYA_CAR.elf verify reset exit"
 
 :: 不接板子的 PC 回归（15 组场景，退出码 0 = 全过）

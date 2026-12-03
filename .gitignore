@@ -1,5 +1,9 @@
 # 电控组项目 Keil MDK/CMake + STM32CubeMX 项目通用 .gitignore 模板
-.vscode/
+# .vscode 只忽略个人设置，烧录/调试配置进仓库（换电脑也能一键烧）
+.vscode/*
+!.vscode/flash.ps1
+!.vscode/tasks.json
+!.vscode/launch.json
 .idea/
 *.opt
 *.uvopt
