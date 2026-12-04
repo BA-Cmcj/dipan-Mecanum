@@ -64,5 +64,3 @@ Thumbs.db
 build/
 compile_commands.json
 .mxproject
-# PC 回归产物（tools/host_test）
-tools/host_test/sim.exe

@@ -44,16 +44,16 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # --- 电机层 ---
-    User/Src/motor.c            # 单颗 M3508 转速闭环 + 过温保护
-    User/Src/motors.c           # 四颗电机实例 + 0x200 一帧 + g_wheel_* 监视
-    User/Src/pid.c              # 通用 PID
-    # --- 遥控 ---
-    User/Src/remote_control.c   # 遥控帧解析（UART8 + 1ms 定时）
-    # --- 车体转接层 ---
-    User/Src/rc_to_vehicle.c    # 遥控 -> 车体命令（解锁/死区/斜坡）
-    User/Src/vehicle_to_motor.c # 车体命令 -> 四轮麦克纳姆逆解
-    User/Src/vehicle.c          # 车体顶层：调度 + 就绪判定 + 监视
+    # 电机层
+    User/Src/motor.c            # 单颗 M3508 速度环
+    User/Src/motors.c           # 四轮 CAN 收发
+    User/Src/pid.c              # PID
+    # 遥控
+    User/Src/remote_control.c   # 遥控接收
+    # 车体层
+    User/Src/rc_to_vehicle.c    # 遥控 -> 车体命令
+    User/Src/vehicle_to_motor.c # 逆解 -> 四轮目标
+    User/Src/vehicle.c          # 调度
 )
 
 # Add include paths

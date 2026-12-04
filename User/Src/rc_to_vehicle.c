@@ -1,16 +1,7 @@
 /**
- * rc_to_vehicle.c — 遥控 -> 车体命令（转接层 1）
+ * rc_to_vehicle.c — 遥控 -> 车体命令
  *
- * 每 1ms：
- *   1) 链路判定：enabled + link_valid + 未急停 + sequence 还在变（500ms）
- *   2) 解锁：链路正常 + 行驶开关打开 + 四轮就绪（drive_ok） + 三轴回中
- *   3) 未解锁 -> 输出 0（车停）；解锁后：轴 -> 死区/归一化/方向/斜坡
- *
- * 车体坐标：+vx 前进、+vy 左移、+w 逆时针（左转）
- * 摇杆约定（默认，反了改 vehicle_config.h 的 VEH_*_SIGN）：
- *   右摇杆 上  -> +vx
- *   右摇杆 右  -> -vy（车往右平移）
- *   左摇杆 右  -> -w （车顺时针/右转）
+ * 链路判定、解锁（行驶开关 + 三轴回中 + 四轮就绪）、死区、斜坡。
  */
 #include "rc_to_vehicle.h"
 #include "remote_control.h"
@@ -18,17 +9,13 @@
 
 #define RC_VEH_DT_S     0.001f
 
-static float    s_vx;           /* 斜坡后的车体命令 */
+static float    s_vx;
 static float    s_vy;
 static float    s_w;
-static uint8_t  s_seq;          /* 链路卡死检测 */
+static uint8_t  s_seq;
 static uint16_t s_seq_ms;
 
-/* ==========================================================================
- * 工具
- * ========================================================================== */
-
-/** 这一拍链路是否还在刷新（sequence 变了就重新计时） */
+/* sequence 多久不变就判链路卡死 */
 static uint8_t link_fresh(void)
 {
     if (g_rc.sequence != s_seq)
@@ -49,7 +36,7 @@ static int16_t abs_i16(int16_t v)
     return (v < 0) ? (int16_t)(-v) : v;
 }
 
-/** 摇杆 -> -1..+1（中位死区为 0，出死区从 0 连续增长） */
+/* 摇杆 -> -1..+1，死区内为 0 */
 static float axis_to_unit(int16_t v)
 {
     float k;
@@ -75,10 +62,6 @@ static uint8_t sticks_centered(int16_t vx, int16_t vy, int16_t w)
             (abs_i16(vy) <= VEH_DEADZONE) &&
             (abs_i16(w)  <= VEH_DEADZONE)) ? 1U : 0U;
 }
-
-/* ==========================================================================
- * 对外接口
- * ========================================================================== */
 
 void RcToVehicle_Init(void)
 {
@@ -108,7 +91,7 @@ void RcToVehicle_Task1ms(Vehicle_Cmd_t *cmd)
 
     g_vehicle_link = link;
 
-    /* 解锁：链路 + 行驶开关 + 四轮就绪 + 三轴回中（防上电自启 / 一使能就窜） */
+    /* 解锁：链路 + 开关 + 四轮就绪 + 三轴回中 */
     if ((link == 0U) || (sw == 0U) || (g_vehicle_drive_ok == 0U))
     {
         g_vehicle_armed = 0U;
@@ -138,7 +121,7 @@ void RcToVehicle_Task1ms(Vehicle_Cmd_t *cmd)
         return;
     }
 
-    s_vx = slew(s_vx, axis_to_unit(ax) * (float)VEH_VX_SIGN,
+    s_vx = slew(s_vx,  axis_to_unit(ax) * (float)VEH_VX_SIGN,
                 VEH_TRANSLATE_SLEW * RC_VEH_DT_S);
     s_vy = slew(s_vy, -axis_to_unit(ay) * (float)VEH_VY_SIGN,
                 VEH_TRANSLATE_SLEW * RC_VEH_DT_S);

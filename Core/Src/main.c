@@ -23,9 +23,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "motors.h"         /* 电机层：CAN + 闭环 */
-#include "vehicle.h"        /* 车体层：遥控 -> 车体命令 -> 电机目标 */
-#include "remote_control.h" /* DR16/DT7 接收机链路 */
+#include "motors.h"         /* 四轮 CAN + 闭环 */
+#include "vehicle.h"        /* 遥控 -> 车体 -> 四轮目标 */
+#include "remote_control.h" /* 遥控接收机 */
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -36,7 +36,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-/* 主循环被卡住后最多补的拍数（ms）：防止一次补发一堆 CAN 帧 */
+/* 主循环卡住后最多补的拍数，防止一次补发一堆帧 */
 #define MAIN_MAX_CATCHUP_MS        10U
 
 /* USER CODE END PD */
@@ -49,7 +49,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-static uint32_t s_last_tick = 0U;   /* 1ms 软件定时器基准（HAL_GetTick） */
+static uint32_t s_last_tick = 0U;   /* 1ms 定时基准 */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -95,26 +95,26 @@ int main(void)
   MX_FDCAN1_Init();
   /* USER CODE BEGIN 2 */
 
-  /* 1. 遥控接收机（DR16/DT7 链路，115200）。失败直接进错误处理 */
+  /* 遥控接收机（115200） */
   if (RC_Init(115200U) != HAL_OK)
   {
     Error_Handler();
   }
 
-  /* 2. 电机层：CAN 滤波器 + 接收中断 + 四颗电机的 PID。
-        必须在 HAL_FDCAN_Start() 之前（全局滤波只允许 READY 状态配置）。 */
+  /* 电机层：CAN 滤波/中断 + 四轮 PID。
+   必须在 HAL_FDCAN_Start() 之前。 */
   Motors_Init();
 
-  /* 3. 车体层：四轮麦克纳姆逆解（上电停车） */
+  /* 车体层：逆解 + 上电停车 */
   Vehicle_Init();
 
-  /* 4. 启动 FDCAN（Start 之后才能收发帧） */
+  /* 启动 FDCAN */
   if (HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
   {
     Error_Handler();
   }
 
-  /* 5. 1ms 软件定时基准 */
+  /* 1ms 定时基准 */
   s_last_tick = HAL_GetTick();
 
   /* USER CODE END 2 */
@@ -126,8 +126,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* 用 SysTick 做 1kHz 软定时：每过 1ms 跑一次 1ms 任务。
-       主循环被阻塞后最多补 10 拍，避免一次补发一堆 CAN 帧。 */
+    /* 1kHz 软定时：每次跑一拍 1ms 任务。
+   卡住后最多补 10 拍。 */
     uint32_t now     = HAL_GetTick();
     uint32_t elapsed = now - s_last_tick;
 
@@ -141,8 +141,8 @@ int main(void)
     {
       s_last_tick++;
 
-      Vehicle_Task1ms();  /* 遥控 -> 车体命令 -> 四轮逆解 -> g_wheel_* */
-      Motors_Task1ms();   /* 四颗电机闭环 + 0x200 一帧 + 监视变量 */
+      Vehicle_Task1ms();  /* 遥控 -> 车体 -> 四轮目标 */
+      Motors_Task1ms();   /* 四轮闭环 + 0x200 发帧 */
     }
   }
   /* USER CODE END 3 */
