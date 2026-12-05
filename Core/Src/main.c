@@ -23,8 +23,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "motors.h"         /* 四轮 CAN + 闭环 */
-#include "vehicle.h"        /* 遥控 -> 车体 -> 四轮目标 */
+#include "wheel_drive.h"    /* 四轮 CAN + 速度环 */
+#include "vehicle.h"        /* 遥控 -> 车体命令 -> 四轮目标 */
 #include "remote_control.h" /* 遥控接收机 */
 /* USER CODE END Includes */
 
@@ -101,11 +101,11 @@ int main(void)
     Error_Handler();
   }
 
-  /* 电机层：CAN 滤波/中断 + 四轮 PID。
+  /* 执行层：CAN 滤波/中断 + 四轮速度环。
    必须在 HAL_FDCAN_Start() 之前。 */
-  Motors_Init();
+  WheelDrive_Init();
 
-  /* 车体层：逆解 + 上电停车 */
+  /* 控制层：解锁/斜坡/逆解，上电停车 */
   Vehicle_Init();
 
   /* 启动 FDCAN */
@@ -141,8 +141,8 @@ int main(void)
     {
       s_last_tick++;
 
-      Vehicle_Task1ms();  /* 遥控 -> 车体 -> 四轮目标 */
-      Motors_Task1ms();   /* 四轮闭环 + 0x200 发帧 */
+      Vehicle_Task1ms();      /* 遥控 -> 车体命令 -> 四轮目标 */
+      WheelDrive_Task1ms();   /* 四轮闭环 + 0x200 发帧 */
     }
   }
   /* USER CODE END 3 */
@@ -221,7 +221,7 @@ void Error_Handler(void)
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
   /* 进入错误死循环前，把所有电机指令清零并发一帧，别让电机带着旧指令继续转 */
-  Motors_StopAll();
+  WheelDrive_StopAll();
   __disable_irq();
   while (1)
   {

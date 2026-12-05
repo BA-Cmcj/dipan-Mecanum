@@ -44,21 +44,22 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # 电机层
-    User/Src/motor.c            # 单颗 M3508 速度环
-    User/Src/motors.c           # 四轮 CAN 收发
-    User/Src/pid.c              # PID
+    # 电机执行层
+    User/motor/m3508.c            # 单颗 M3508 速度环
+    User/motor/wheel_drive.c      # 四轮 CAN 收发与调度
+    User/PID/pid.c                # PID
     # 遥控
-    User/Src/remote_control.c   # 遥控接收
-    # 车体层
-    User/Src/rc_to_vehicle.c    # 遥控 -> 车体命令
-    User/Src/vehicle_to_motor.c # 逆解 -> 四轮目标
-    User/Src/vehicle.c          # 调度
+    User/remote_control/remote_control.c   # 遥控接收
+    # 车体控制层
+    User/vehicle/vehicle.c        # 遥控 -> 车体命令 -> 四轮目标
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    User/Inc
+    User/motor
+    User/PID
+    User/remote_control
+    User/vehicle
 )
 
 # Add project symbols (macros)
