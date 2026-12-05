@@ -11,7 +11,7 @@
 
 /* ---------------- 1. 常用 ---------------- */
 
-/* 轮速范围：刚出死区 = MIN，满杆 = MAX */
+/* 轮速范围：满杆 = MAX；MIN 是死区外最快轮的起步值 */
 #define VEH_RPM_MIN             300
 #define VEH_RPM_MAX             1500
 
@@ -40,16 +40,9 @@
 #define VEH_VY_SIGN             (+1)    /* 推右 -> 右移 */
 #define VEH_W_SIGN              (+1)    /* 推右 -> 右转 */
 
-/* 摇杆斜坡（归一化量/秒） */
-#define VEH_TRANSLATE_SLEW      3.0f
-#define VEH_YAW_SLEW            4.0f
-
-/* 行驶开关：滑块 1，值 >= VEH_ARM_LEVEL 才允许行驶 */
+/* 行驶开关：滑块 1，值 >= VEH_ARM_LEVEL 才允许驱动 */
 #define VEH_ARM_SLIDER          0
 #define VEH_ARM_LEVEL           1
-
-/* 链路卡死判定（ms） */
-#define VEH_LINK_TIMEOUT_MS     500
 
 /* ---------------- 3. 运动学 ---------------- */
 

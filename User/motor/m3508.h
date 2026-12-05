@@ -48,7 +48,7 @@ typedef struct
 /** 初始化：填 PID 参数，状态清零（tick/反馈/运行标志） */
 void    M3508_Init(M3508_t *motor, const M3508_Config_t *config);
 
-/** 1ms 速度环：run 跳变清 PID、换向清积分，返回本拍电流指令 */
+/** 1ms 速度环：run 跳变清 PID、换向清积分，返回本拍电流指令（离线输出 0） */
 int16_t M3508_Task1ms(M3508_t *motor, uint8_t run, int16_t target_rpm);
 
 /** 复位运行状态并清 PID（急停/重新初始化用） */
@@ -56,12 +56,6 @@ void    M3508_Reset(M3508_t *motor);
 
 /** 收一帧 C620 反馈：取 data[2..3] 转速，刷新在线时间戳 */
 void    M3508_OnFeedback(M3508_t *motor, const uint8_t *data);
-
-/** 反馈是否在超时时间内（上电没收到过帧不算在线） */
-bool    M3508_IsOnline(const M3508_t *motor);
-
-/** 实测转速（离线返回 0） */
-int16_t M3508_GetRpm(const M3508_t *motor);
 
 #ifdef __cplusplus
 }

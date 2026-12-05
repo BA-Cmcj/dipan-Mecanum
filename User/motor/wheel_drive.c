@@ -2,7 +2,8 @@
  * wheel_drive.c — 四颗 M3508 的 CAN 收发与调度
  */
 #include "wheel_drive.h"
-#include "fdcan.h"          /* hfdcan1 + HAL */
+#include "vehicle_config.h"     /* 调参入口：PID 参数在这里 */
+#include "fdcan.h"              /* hfdcan1 + HAL */
 
 /* DJI C620：0x200 控制（4 槽），0x201..0x204 反馈 */
 #define M3508_TX_ID             0x200U
@@ -14,10 +15,6 @@
 /* 输入（车体层写） */
 volatile uint8_t g_wheel_run                     = 0U;
 volatile int16_t g_wheel_target_rpm[WHEEL_COUNT] = {0, 0, 0, 0};
-
-/* 监视 */
-volatile int16_t g_wheel_rpm[WHEEL_COUNT]    = {0, 0, 0, 0};
-volatile uint8_t g_wheel_online[WHEEL_COUNT] = {0U, 0U, 0U, 0U};
 
 static const M3508_Config_t s_wheel_config =
 {
@@ -107,14 +104,12 @@ void WheelDrive_Init(void)
     for (i = 0U; i < WHEEL_COUNT; i++)
     {
         g_wheel_target_rpm[i] = 0;
-        g_wheel_rpm[i]        = 0;
-        g_wheel_online[i]     = 0U;
     }
 
     s_tick = 0U;
 }
 
-/** 1ms 任务：四轮各算一拍 -> 一帧 0x200 发出 -> 刷新监视 -> 定期救 bus-off */
+/** 1ms 任务：四轮各算一拍 -> 一帧 0x200 发出 -> 定期救 bus-off */
 void WheelDrive_Task1ms(void)
 {
     int16_t current[WHEEL_COUNT];
@@ -125,9 +120,6 @@ void WheelDrive_Task1ms(void)
     for (i = 0U; i < WHEEL_COUNT; i++)
     {
         current[i] = M3508_Task1ms(&s_wheels[i], g_wheel_run, g_wheel_target_rpm[i]);
-
-        g_wheel_rpm[i]    = M3508_GetRpm(&s_wheels[i]);
-        g_wheel_online[i] = M3508_IsOnline(&s_wheels[i]) ? 1U : 0U;
     }
 
     send_wheel_frame(current);
@@ -157,17 +149,4 @@ void WheelDrive_StopAll(void)
 
     /* 主循环不再跑，立刻补一帧 0 */
     send_wheel_frame(zero_current);
-}
-
-/** 四轮是否全部在线（缺轮不使能） */
-uint8_t WheelDrive_AllOnline(void)
-{
-    uint8_t i;
-
-    for (i = 0U; i < WHEEL_COUNT; i++)
-    {
-        if (!M3508_IsOnline(&s_wheels[i])) { return 0U; }
-    }
-
-    return 1U;
 }

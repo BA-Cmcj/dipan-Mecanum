@@ -3,6 +3,13 @@
  */
 #include "m3508.h"
 
+/** 反馈是否在超时时间内（上电没收到过帧不算在线） */
+static bool is_online(const M3508_t *motor)
+{
+    return (motor->has_rx_frame != 0U) &&
+           ((motor->tick - motor->last_rx_tick) <= (uint32_t)M3508_RX_TIMEOUT_MS);
+}
+
 /** 初始化：填 PID 参数，状态清零（tick/反馈/运行标志） */
 void M3508_Init(M3508_t *motor, const M3508_Config_t *config)
 {
@@ -18,7 +25,7 @@ void M3508_Init(M3508_t *motor, const M3508_Config_t *config)
     motor->rpm          = 0;
 }
 
-/** 1ms 速度环：run 跳变清 PID、换向清积分，返回本拍电流指令 */
+/** 1ms 速度环：run 跳变清 PID、换向清积分，返回本拍电流指令（离线输出 0） */
 int16_t M3508_Task1ms(M3508_t *motor, uint8_t run, int16_t target_rpm)
 {
     float error;
@@ -35,7 +42,7 @@ int16_t M3508_Task1ms(M3508_t *motor, uint8_t run, int16_t target_rpm)
         PID_Reset(&motor->speed_pid);
     }
 
-    if (!motor->running || !M3508_IsOnline(motor))
+    if (!motor->running || !is_online(motor))
     {
         PID_Reset(&motor->speed_pid);
         return 0;
@@ -79,18 +86,4 @@ void M3508_OnFeedback(M3508_t *motor, const uint8_t *data)
 
     motor->has_rx_frame = 1U;
     motor->last_rx_tick = motor->tick;
-}
-
-/** 反馈是否在超时时间内（上电没收到过帧不算在线） */
-bool M3508_IsOnline(const M3508_t *motor)
-{
-    return (motor->has_rx_frame != 0U) &&
-           ((motor->tick - motor->last_rx_tick) <= (uint32_t)M3508_RX_TIMEOUT_MS);
-}
-
-/** 实测转速（离线返回 0） */
-int16_t M3508_GetRpm(const M3508_t *motor)
-{
-    if (!M3508_IsOnline(motor)) { return 0; }
-    return motor->rpm;
 }

@@ -105,7 +105,7 @@ int main(void)
    必须在 HAL_FDCAN_Start() 之前。 */
   WheelDrive_Init();
 
-  /* 控制层：解锁/斜坡/逆解，上电停车 */
+  /* 控制层：遥控 -> 车体命令 -> 四轮目标，上电停车 */
   Vehicle_Init();
 
   /* 启动 FDCAN */

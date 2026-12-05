@@ -37,7 +37,7 @@ static uint32_t irq_lock(void) { return 0U; }
 static void irq_restore(uint32_t primask) { (void)primask; }
 #endif
 
-/* 回中性：轴/滑块清零、断开使能、标记未收到有效链路 */
+/* 回中性：轴/滑块清零、断开使能 */
 static void reset_to_neutral(void)
 {
     unsigned i;
@@ -45,9 +45,7 @@ static void reset_to_neutral(void)
     for (i = 0; i < 4; i++) { g_rc.axes[i] = 0; }
     for (i = 0; i < 4; i++) { g_rc.sliders[i] = 0; }
 
-    g_rc.enabled    = 0U;
-    g_rc.stopped    = 1U;
-    g_rc.link_valid = 0U;
+    g_rc.enabled = 0U;
 }
 
 /** 清解析状态和 g_rc，回到上电状态（初始化/重新同步用） */
@@ -62,9 +60,6 @@ void RC_Reset(void)
     s_link_age_ms   = 0U;
 
     reset_to_neutral();
-    g_rc.sequence     = 0U;
-    g_rc.valid_frames = 0U;
-    g_rc.crc_errors   = 0U;
 
     irq_restore(key);
 }
@@ -206,11 +201,8 @@ static void publish_frame(const uint8_t *frame)
     s_link_expired  = 0U;
     s_link_age_ms   = 0U;
 
-    g_rc.sequence = sequence;
-    g_rc.link_valid = 1U;
-    g_rc.valid_frames++;
-    g_rc.stopped = (uint8_t)((flags & 2U) != 0U);
-    g_rc.enabled = (uint8_t)(((flags & 1U) != 0U) && (g_rc.stopped == 0U));
+    /* 控制字：bit0 面板使能、bit1 急停；急停优先 */
+    g_rc.enabled = (uint8_t)(((flags & 1U) != 0U) && ((flags & 2U) == 0U));
 
     for (i = 0; i < 4; i++)
     {
@@ -258,11 +250,8 @@ void RC_ProcessByte(uint8_t data_byte)
     s_rx_buffer[s_rx_length++] = data_byte;
     if (s_rx_length < 20U) { return; }
 
-    if (read_u16_le(s_rx_buffer + 18) != crc16(s_rx_buffer))
-    {
-        g_rc.crc_errors++;
-    }
-    else if (frame_is_valid(s_rx_buffer))
+    if ((read_u16_le(s_rx_buffer + 18) == crc16(s_rx_buffer)) &&
+        frame_is_valid(s_rx_buffer))
     {
         publish_frame(s_rx_buffer);
         s_rx_length = 0U;

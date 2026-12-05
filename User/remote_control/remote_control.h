@@ -27,12 +27,7 @@ typedef struct
 {
     int16_t  axes[4];
     uint16_t sliders[4];
-    uint8_t  enabled;       /* 面板"使能"位 */
-    uint8_t  stopped;       /* 面板"急停"位 */
-    uint8_t  sequence;      /* 帧序号（判丢帧/断链） */
-    uint8_t  link_valid;    /* 收到过至少一帧有效数据 */
-    uint32_t valid_frames;  /* 有效帧计数 */
-    uint32_t crc_errors;    /* CRC 错误计数 */
+    uint8_t  enabled;       /* 面板"使能"位；断链/急停时驱动自动清 0 */
 } RC_State_t;
 
 extern volatile RC_State_t g_rc;
@@ -53,7 +48,7 @@ void RC_Reset(void);
 /* 接收中断里每收到一个字节喂一次 */
 void RC_ProcessByte(uint8_t data_byte);
 
-/* 1ms 调一次：超时判丢帧，回中性 */
+/* 1ms 调一次：300 ms 没新帧就回中性（清 enabled） */
 void RC_Tick1ms(void);
 
 #endif /* REMOTE_CONTROL_H */
