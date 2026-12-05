@@ -30,7 +30,7 @@
 
 /* ---------------- 2. 遥控 ---------------- */
 
-/* 轴下标（g_rc.axes）：0 左X / 1 左Y / 2 右X / 3 右Y */
+/* 轴下标（g_rc.axes）：0 左X / 1 左Y / 2 右X / 3 右Y  左右指遥控器，XY指摇杆的横竖 */
 #define VEH_AXIS_VX             3
 #define VEH_AXIS_VY             2
 #define VEH_AXIS_W              0
@@ -49,7 +49,7 @@
 /* 标准 X 装法（从上看辊子轴成 X，从下看接触面成 O，同一套装法） */
 #define VEH_YAW_GAIN            1.7f    /* 转向权重，原地转偏慢可加大 */
 
-/* 轮子安装方向，顺序 ID1..ID4（实测 ID1/ID2 接线反，已取 -1） */
+/* 轮子安装方向，顺序 ID1..ID4（实测 ID1/ID2 接线反，已取 -1）  可解决轮子转向问题 */
 #define VEH_WHEEL_SIGN_ID1      (-1)
 #define VEH_WHEEL_SIGN_ID2      (-1)
 #define VEH_WHEEL_SIGN_ID3      (+1)
