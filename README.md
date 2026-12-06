@@ -1,6 +1,6 @@
 # YAYA_CAR — 四轮麦克纳姆底盘        ★Ciallo～(∠・ω ＜ )⌒★
 
-STM32H723 + 4 × M3508（C620）速度模式，遥控操控，麦克纳姆全向移动。
+STM32H723 + 4 × M3508（C620）速度模式，遥控操控，麦克纳姆全向移动
 
 ## 硬件
 
@@ -24,7 +24,7 @@ g_rc ──vehicle.c──► g_wheel_*（四轮目标）──wheel_drive.c─�
 |---|---|
 | `User/vehicle/vehicle_config.h` | **唯一调参入口**（转速、PID、符号等） |
 | `User/vehicle/vehicle.c` | 车体控制：遥控 → 车体命令 → 四轮目标（取值/符号/死区、逆解、转速斜坡） |
-| `User/motor/wheel_drive.c` | 四轮 CAN 收发、0x200 发帧、bus-off 恢复 |
+| `User/motor/wheel_drive_can.c` | 四轮 CAN 收发、0x200 发帧、bus-off 恢复 |
 | `User/motor/m3508.c` | 单颗 M3508 速度环（PI + 抗饱和，离线输出 0） |
 | `User/remote_control/remote_control.c` | 遥控帧解析（UART8 + TIM5，300 ms 无新帧回中性） |
 
