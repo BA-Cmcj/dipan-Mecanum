@@ -1,7 +1,7 @@
 /**
- * wheel_drive.c — 四颗 M3508 的 CAN 收发与调度
+ * wheel_drive_can.c — 四颗 M3508 的 CAN 收发与调度
  */
-#include "wheel_drive.h"
+#include "wheel_drive_can.h"
 #include "vehicle_config.h"     /* 调参入口：PID 参数在这里 */
 #include "fdcan.h"              /* hfdcan1 + HAL */
 

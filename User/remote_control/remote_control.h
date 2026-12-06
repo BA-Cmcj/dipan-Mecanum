@@ -22,12 +22,17 @@ typedef int HAL_StatusTypeDef;
 #error "RC_RX_INVERT must be 0 or 1"
 #endif
 
-/* 解析后的遥控状态。g_rc 由接收中断写、主循环分字段读（字段都是单字，读写原子） */
+/* 解析后的遥控状态。g_rc 由接收中断写、主循环分字段读（字段都是单字，读写原子）。
+ * 注意：下面几个成员名被工作区的模拟遥控（rc-tune 桥）按 DWARF 直接读写，
+ * 删掉/改名会让它报"结构体里没有成员 xxx"。固件只读 enabled。 */
 typedef struct
 {
     int16_t  axes[4];
     uint16_t sliders[4];
     uint8_t  enabled;       /* 面板"使能"位；断链/急停时驱动自动清 0 */
+    uint8_t  stopped;       /* 面板"急停"位（固件不读，模拟遥控会写） */
+    uint8_t  sequence;      /* 帧序号（固件不读，模拟遥控会写） */
+    uint8_t  link_valid;    /* 收到过有效帧（固件不读，模拟遥控会写） */
 } RC_State_t;
 
 extern volatile RC_State_t g_rc;

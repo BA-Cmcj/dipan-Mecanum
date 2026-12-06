@@ -46,7 +46,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # 电机执行层
     User/motor/m3508.c            # 单颗 M3508 速度环
-    User/motor/wheel_drive.c      # 四轮 CAN 收发与调度
+    User/motor/wheel_drive_can.c      # 四轮 CAN 收发与调度
     User/PID/pid.c                # PID
     # 遥控
     User/remote_control/remote_control.c   # 遥控接收

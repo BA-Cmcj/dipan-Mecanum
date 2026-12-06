@@ -23,7 +23,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "wheel_drive.h"    /* 四轮 CAN + 速度环 */
+#include "wheel_drive_can.h"    /* 四轮 CAN + 速度环 */
 #include "vehicle.h"        /* 遥控 -> 车体命令 -> 四轮目标 */
 #include "remote_control.h" /* 遥控接收机 */
 /* USER CODE END Includes */

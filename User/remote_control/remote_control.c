@@ -45,7 +45,9 @@ static void reset_to_neutral(void)
     for (i = 0; i < 4; i++) { g_rc.axes[i] = 0; }
     for (i = 0; i < 4; i++) { g_rc.sliders[i] = 0; }
 
-    g_rc.enabled = 0U;
+    g_rc.enabled    = 0U;
+    g_rc.stopped    = 1U;
+    g_rc.link_valid = 0U;
 }
 
 /** 清解析状态和 g_rc，回到上电状态（初始化/重新同步用） */
@@ -202,7 +204,10 @@ static void publish_frame(const uint8_t *frame)
     s_link_age_ms   = 0U;
 
     /* 控制字：bit0 面板使能、bit1 急停；急停优先 */
-    g_rc.enabled = (uint8_t)(((flags & 1U) != 0U) && ((flags & 2U) == 0U));
+    g_rc.sequence   = sequence;
+    g_rc.link_valid = 1U;
+    g_rc.stopped    = (uint8_t)((flags & 2U) != 0U);
+    g_rc.enabled    = (uint8_t)(((flags & 1U) != 0U) && (g_rc.stopped == 0U));
 
     for (i = 0; i < 4; i++)
     {
